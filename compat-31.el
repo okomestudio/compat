@@ -412,5 +412,24 @@ This removes both text-property and overlay based buttons."
     (remove-text-properties start end (button--properties nil nil nil))
     (add-face-text-property start end 'button nil)))
 
+(compat-defun dom-inner-text--1 (node)
+  (dolist (child (dom-children node))
+    (cond
+     ((stringp child) (insert child))
+     ((memq (dom-tag child) '(script comment)))
+     (t (dom-inner-text--1 child)))))
+
+(compat-defun dom-inner-text (node)
+  "Return all textual data under NODE as a single string."
+  (let ((children (dom-children node)))
+    (if (and (length= children 1)
+             (stringp (car children)))
+        ;; Copy the string content when returning to be consistent with
+        ;; the other branch of this `if' expression.
+        (copy-sequence (car children))
+      (with-work-buffer
+        (dom-inner-text--1 node)
+        (buffer-string)))))
+
 (provide 'compat-31)
 ;;; compat-31.el ends here
